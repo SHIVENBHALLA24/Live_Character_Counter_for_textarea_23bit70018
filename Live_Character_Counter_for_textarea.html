@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live Character Counter</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #121821;
+      --text: #e6edf3;
+      --muted: #9fb0c0;
+      --accent: #7aa2f7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --ring: 36 100% 70%;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 80% -10%, #101826 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .wrap {
+      width: min(920px, 100%);
+      display: grid;
+      gap: 16px;
+    }
+    .head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    h1 { font-size: clamp(20px, 3.5vw, 28px); margin: 0; letter-spacing: 0.2px; }
+    .card {
+      background: linear-gradient(180deg, #0e141d 0%, var(--card) 100%);
+      border: 1px solid #1f2a37;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      padding: 16px;
+    }
+    .textarea {
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      background: #0a111a;
+      color: var(--text);
+      border: 1px solid #1f2a37;
+      border-radius: 14px;
+      padding: 14px 14px 44px;
+      line-height: 1.5;
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(122,162,247,.05);
+    }
+    .textarea:focus { box-shadow: 0 0 0 3px rgba(122,162,247,.25); border-color: rgba(122,162,247,.6); }
+    .footer {
+      display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+      margin-top: 10px;
+    }
+    .counter {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .counter strong { font-weight: 700; color: var(--text); }
+    .counter.ok { color: var(--ok); }
+    .counter.warn { color: var(--warn); }
+    .counter.bad { color: var(--bad); }
+    progress {
+      width: clamp(120px, 26vw, 280px);
+      height: 8px; border: none; border-radius: 999px; overflow: hidden; background: #1f2a37;
+    }
+    progress::-webkit-progress-bar { background: #1f2a37; }
+    progress::-webkit-progress-value { background: var(--accent); transition: width .15s ease; }
+    progress::-moz-progress-bar { background: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .row > * { flex: none; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #0a111a; border: 1px solid #1f2a37; border-radius: 999px; padding: 8px 12px; color: var(--muted);
+    }
+    .pill input[type="number"] { width: 96px; background: transparent; border: none; color: var(--text); outline: none; }
+    .pill input[type="checkbox"] { transform: translateY(1px); }
+    .btn {
+      padding: 10px 14px; border-radius: 12px; border: 1px solid #273749;
+      background: #0a111a; color: var(--text); cursor: pointer;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+    }
+    .btn:hover { background: #0f1722; }
+    .btn:active { transform: translateY(1px); }
+    .btn.ghost { background: transparent; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>Live Character Counter</h1>
+      <div class="row" role="group" aria-label="Actions">
+        <button id="copyBtn" class="btn" type="button">Copy</button>
+        <button id="clearBtn" class="btn ghost" type="button" aria-label="Clear text">Clear</button>
+      </div>
+    </div>
+    <div class="card" role="region" aria-label="Composer">
+      <label class="sr-only" for="ta">Your text</label>
+      <textarea id="ta" class="textarea" spellcheck="true" placeholder="Start typing…"></textarea>
+      <div class="footer">
+        <div class="counter" id="counter" aria-live="polite">
+          <span><strong id="used">0</strong>/<span id="limit">280</span> chars</span>
+          <progress id="progress" max="280" value="0" aria-hidden="true"></progress>
+          <span>• <span id="left">280</span> left</span>
+        </div>
+        <div class="row">
+          <label class="pill" title="Maximum characters">
+            Max
+            <input id="maxInput" type="number" min="1" max="20000" value="280" />
+          </label>
+          <label class="pill" title="Prevent typing beyond the limit">
+            <input id="hardLimit" type="checkbox" /> Hard limit
+          </label>
+          <label class="pill" title="Exclude spaces from the count">
+            <input id="noSpaces" type="checkbox" /> Ignore spaces
+          </label>
+          <label class="pill" title="Exclude newlines from the count">
+            <input id="noNewlines" type="checkbox" /> Ignore newlines
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="row" aria-label="Presets">
+      <button class="btn" type="button" data-preset="280">X (280)</button>
+      <button class="btn" type="button" data-preset="2200">Instagram caption (2200)</button>
+      <button class="btn" type="button" data-preset="300">SMS-ish (300)</button>
+      <button class="btn" type="button" data-preset="5000">Essay (5000)</button>
+    </div>
+  </div>
+  <script>
+    const ta = document.getElementById('ta');
+    const usedEl = document.getElementById('used');
+    const leftEl = document.getElementById('left');
+    const counterEl = document.getElementById('counter');
+    const limitEl = document.getElementById('limit');
+    const progressEl = document.getElementById('progress');
+    const maxInput = document.getElementById('maxInput');
+    const hardLimit = document.getElementById('hardLimit');
+    const noSpaces = document.getElementById('noSpaces');
+    const noNewlines = document.getElementById('noNewlines');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    function sanitizeForCount(s) {
+      let v = s;
+      if (noSpaces.checked) v = v.replace(/\s/g, '');
+      if (noNewlines.checked) v = v.replace(/\n/g, '');
+      return v;
+    }
+    function clamp(val, min, max) { return Math.min(Math.max(val, min), max); }
+    function update() {
+      const max = clamp(parseInt(maxInput.value || '0', 10) || 280, 1, 20000);
+      const raw = ta.value;
+      let displayStr = raw;
+      if (hardLimit.checked) {
+        const allowed = sanitizeForCount(raw);
+        if (allowed.length > max) {
+          const overflow = allowed.length - max;
+          ta.value = raw.slice(0, raw.length - overflow);
+          displayStr = ta.value;
+        }
+      }
+      const count = sanitizeForCount(ta.value).length;
+      const left = max - count;
+      usedEl.textContent = count.toString();
+      leftEl.textContent = (left >= 0 ? left : 0).toString();
+      limitEl.textContent = max.toString();
+      progressEl.max = max;
+      progressEl.value = clamp(count, 0, max);
+      counterEl.classList.remove('ok','warn','bad');
+      if (left < 0) {
+        counterEl.classList.add('bad');
+      } else if (left <= Math.max(20, Math.floor(max * 0.1))) {
+        counterEl.classList.add('warn');
+      } else {
+        counterEl.classList.add('ok');
+      }
+    }
+    let raf = null;
+    function scheduleUpdate() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { update(); raf = null; });
+    }
+    ['input','change'].forEach(evt => {
+      ta.addEventListener(evt, scheduleUpdate);
+      maxInput.addEventListener(evt, scheduleUpdate);
+      hardLimit.addEventListener(evt, scheduleUpdate);
+      noSpaces.addEventListener(evt, scheduleUpdate);
+      noNewlines.addEventListener(evt, scheduleUpdate);
+    });
+    document.querySelectorAll('[data-preset]')
+      .forEach(btn => btn.addEventListener('click', e => {
+        const v = parseInt(btn.getAttribute('data-preset'), 10);
+        maxInput.value = String(v);
+        scheduleUpdate();
+      }));
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => (copyBtn.textContent = 'Copy'), 1100);
+      } catch(e) {
+        alert('Clipboard not available.');
+      }
+    });
+    clearBtn.addEventListener('click', () => {
+      ta.value = '';
+      scheduleUpdate();
+      ta.focus();
+    });
+    update();
+  </script>
+</body>
+</html>
